@@ -13,6 +13,7 @@
 #include "game/savestate.h"
 #include "game/room_pieces.h"
 #include "game/rt_state.h"
+#include "game/texture_packs.h"
 #include "ui/ui_controls.h"
 #include "ui/ui_render.h"
 #include "ui/ui_settings.h"
@@ -2422,10 +2423,6 @@ namespace {
         if (folder.empty()) {
             return;
         }
-        std::error_code ec;
-        if (!std::filesystem::exists(folder, ec)) {
-            return;
-        }
 #ifdef __EMSCRIPTEN__
         // Browser pages cannot expose their private folders to the operating system's file
         // manager. Offer a file picker for the two folders that accept user-provided content.
@@ -2466,6 +2463,10 @@ namespace {
             std::fprintf(stderr, "[ui] %s is in the browser's storage\\n", folder.string().c_str());
         }
 #else
+        std::error_code ec;
+        if (!std::filesystem::exists(folder, ec)) {
+            return;
+        }
         ShellExecuteW(nullptr, L"open", folder.wstring().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 #endif
     }
