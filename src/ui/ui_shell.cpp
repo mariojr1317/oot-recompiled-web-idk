@@ -82,6 +82,10 @@
 
 #include "main/signature.h"
 
+#ifdef __EMSCRIPTEN__
+#include "file_picker.h"
+#endif
+
 namespace {
 
     // ------------------------------------------------------------------------------------------
@@ -2423,8 +2427,44 @@ namespace {
             return;
         }
 #ifdef __EMSCRIPTEN__
-        // A page's folders are in the browser's storage, which no file browser can show.
-        std::fprintf(stderr, "[ui] %s is in the browser's storage\n", folder.string().c_str());
+        // Browser pages cannot expose their private folders to the operating system's file
+        // manager. Offer a file picker for the two folders that accept user-provided content.
+        // Texture packs are RT64 archives; mods are stored as .nrm files for builds that support
+        // loading them. The picker writes bytes into the browser filesystem first.
+        const bool is_mods = folder == oot::places::mods();
+        const bool is_texture_packs = folder == oot::places::texture_packs();
+        if (is_mods || is_texture_packs) {
+            const char* accept = is_texture_packs ? ".rtz,.zip" : ".nrm";
+            const std::vector<std::filesystem::path> picked =
+                n64recomp_browser::pick_files(true, accept);
+            std::error_code copy_error;
+            std::filesystem::create_directories(folder, copy_error);
+            if (copy_error) {
+                std::fprintf(stderr, "[ui] could not open storage folder: %s\\n", copy_error.message().c_str());
+                return;
+            }
+            size_t copied = 0;
+            for (const std::filesystem::path& source : picked) {
+                const std::filesystem::path destination = folder / source.filename();
+                copy_error.clear();
+                std::filesystem::copy_file(source, destination,
+                    std::filesystem::copy_options::skip_existing, copy_error);
+                if (!copy_error) {
+                    ++copied;
+                }
+                else {
+                    std::fprintf(stderr, "[ui] could not import %s: %s\\n",
+                                 source.filename().string().c_str(), copy_error.message().c_str());
+                }
+            }
+            if (is_texture_packs && copied > 0) {
+                oot::packs::rescan();
+            }
+            std::fprintf(stderr, "[ui] imported %zu file(s) into %s\\n", copied, folder.string().c_str());
+        }
+        else {
+            std::fprintf(stderr, "[ui] %s is in the browser's storage\\n", folder.string().c_str());
+        }
 #else
         ShellExecuteW(nullptr, L"open", folder.wstring().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 #endif
