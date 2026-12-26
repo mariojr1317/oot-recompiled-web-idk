@@ -2437,7 +2437,7 @@ namespace {
             std::error_code copy_error;
             std::filesystem::create_directories(folder, copy_error);
             if (copy_error) {
-                std::fprintf(stderr, "[ui] could not open storage folder: %s\\n", copy_error.message().c_str());
+                std::fprintf(stderr, "[ui] could not open storage folder: %s\n", copy_error.message().c_str());
                 return;
             }
             size_t copied = 0;
@@ -2450,17 +2450,17 @@ namespace {
                     ++copied;
                 }
                 else {
-                    std::fprintf(stderr, "[ui] could not import %s: %s\\n",
+                    std::fprintf(stderr, "[ui] could not import %s: %s\n",
                                  source.filename().string().c_str(), copy_error.message().c_str());
                 }
             }
             if (is_texture_packs && copied > 0) {
                 oot::packs::rescan();
             }
-            std::fprintf(stderr, "[ui] imported %zu file(s) into %s\\n", copied, folder.string().c_str());
+            std::fprintf(stderr, "[ui] imported %zu file(s) into %s\n", copied, folder.string().c_str());
         }
         else {
-            std::fprintf(stderr, "[ui] %s is in the browser's storage\\n", folder.string().c_str());
+            std::fprintf(stderr, "[ui] %s is in the browser's storage\n", folder.string().c_str());
         }
 #else
         std::error_code ec;
