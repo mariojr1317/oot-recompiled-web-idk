@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico OoT</title>
+</head>
+<body style="font-family:Arial;background:#171717;color:white;padding:20px">
+<h1>Diagnóstico OoT Recompiled</h1>
+<pre id="resultado">Iniciando pruebas...</pre>
+<script>
+const out = document.getElementById("resultado");
+const log = (s) => out.textContent += "\n" + s;
+
+(async () => {
+ out.textContent =
+  "Aislamiento: " + crossOriginIsolated +
+  "\nWebGPU: " + !!navigator.gpu;
+
+ for (const file of [
+  "OoTRecompiled.js",
+  "OoTRecompiled.data",
+  "OoTRecompiled.wasm"
+ ]) {
+  try {
+   log("\nDescargando " + file + "...");
+   const r = await fetch(file);
+   log("HTTP: " + r.status + " | Tipo: " + r.headers.get("content-type"));
+   if (!r.ok) continue;
+   const data = await r.arrayBuffer();
+   log("Tamaño recibido: " + data.byteLength.toLocaleString() + " bytes");
+
+   if (file.endsWith(".wasm")) {
+    log("Comprobando compilación WASM...");
+    await WebAssembly.compile(data);
+    log("WASM: compilación correcta");
+   }
+  } catch(e) {
+   log("ERROR: " + e.message);
+  }
+ }
+
+ try {
+  log("\nSolicitando adaptador WebGPU...");
+  const adapter = await navigator.gpu.requestAdapter();
+  log("Adaptador WebGPU: " + (adapter ? "correcto" : "no disponible"));
+ } catch(e) {
+  log("ERROR WebGPU: " + e.message);
+ }
+
+ log("\nPruebas terminadas.");
+})();
+</script>
+</body>
+</html>
