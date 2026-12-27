@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico OoT Web</title>
+</head>
+<body style="font-family:Arial;padding:20px;background:#171717;color:white">
+<h1>Diagnóstico OoT Recompiled</h1>
+<pre id="resultado">Comprobando...</pre>
+<script>
+(async () => {
+ const datos = {
+  "Aislamiento (crossOriginIsolated)": window.crossOriginIsolated,
+  "Contexto seguro": window.isSecureContext,
+  "WebGPU disponible": !!navigator.gpu,
+  "Service Worker disponible": !!navigator.serviceWorker,
+  "Service Worker controlador": !!navigator.serviceWorker?.controller
+ };
+ if (navigator.serviceWorker) {
+  try {
+   const regs = await navigator.serviceWorker.getRegistrations();
+   datos["Registros Service Worker"] = regs.map(r => ({
+    scope: r.scope,
+    estado: r.active?.state || "sin activo"
+   }));
+  } catch(e) {
+   datos["Error Service Worker"] = e.message;
+  }
+ }
+ document.getElementById("resultado").textContent =
+  JSON.stringify(datos, null, 2);
+})();
+</script>
+</body>
+</html>
