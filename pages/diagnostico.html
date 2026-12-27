@@ -3,33 +3,52 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Diagnóstico OoT Web</title>
+<title>Diagnóstico OoT</title>
 </head>
-<body style="font-family:Arial;padding:20px;background:#171717;color:white">
+<body style="font-family:Arial;background:#171717;color:white;padding:20px">
 <h1>Diagnóstico OoT Recompiled</h1>
-<pre id="resultado">Comprobando...</pre>
+<pre id="resultado">Iniciando pruebas...</pre>
 <script>
+const out = document.getElementById("resultado");
+const log = (s) => out.textContent += "\n" + s;
+
 (async () => {
- const datos = {
-  "Aislamiento (crossOriginIsolated)": window.crossOriginIsolated,
-  "Contexto seguro": window.isSecureContext,
-  "WebGPU disponible": !!navigator.gpu,
-  "Service Worker disponible": !!navigator.serviceWorker,
-  "Service Worker controlador": !!navigator.serviceWorker?.controller
- };
- if (navigator.serviceWorker) {
+ out.textContent =
+  "Aislamiento: " + crossOriginIsolated +
+  "\nWebGPU: " + !!navigator.gpu;
+
+ for (const file of [
+  "OoTRecompiled.js",
+  "OoTRecompiled.data",
+  "OoTRecompiled.wasm"
+ ]) {
   try {
-   const regs = await navigator.serviceWorker.getRegistrations();
-   datos["Registros Service Worker"] = regs.map(r => ({
-    scope: r.scope,
-    estado: r.active?.state || "sin activo"
-   }));
+   log("\nDescargando " + file + "...");
+   const r = await fetch(file);
+   log("HTTP: " + r.status + " | Tipo: " + r.headers.get("content-type"));
+   if (!r.ok) continue;
+   const data = await r.arrayBuffer();
+   log("Tamaño recibido: " + data.byteLength.toLocaleString() + " bytes");
+
+   if (file.endsWith(".wasm")) {
+    log("Comprobando compilación WASM...");
+    await WebAssembly.compile(data);
+    log("WASM: compilación correcta");
+   }
   } catch(e) {
-   datos["Error Service Worker"] = e.message;
+   log("ERROR: " + e.message);
   }
  }
- document.getElementById("resultado").textContent =
-  JSON.stringify(datos, null, 2);
+
+ try {
+  log("\nSolicitando adaptador WebGPU...");
+  const adapter = await navigator.gpu.requestAdapter();
+  log("Adaptador WebGPU: " + (adapter ? "correcto" : "no disponible"));
+ } catch(e) {
+  log("ERROR WebGPU: " + e.message);
+ }
+
+ log("\nPruebas terminadas.");
 })();
 </script>
 </body>
